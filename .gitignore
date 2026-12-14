@@ -29,3 +29,6 @@ dist-ssr
 *.sqlite
 *.sqlite3
 src-tauri/target
+
+# BEDCA raw download cache
+scripts/.bedca-cache

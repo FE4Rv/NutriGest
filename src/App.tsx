@@ -1,32 +1,43 @@
-import { useEffect, useState } from "react";
-import { getDb } from "./db";
+import { NavLink, Route, Routes } from "react-router";
+import HomePage from "./pages/HomePage";
+import PatientsPage from "./pages/PatientsPage";
+import PatientPage from "./pages/PatientPage";
+import FoodsPage from "./pages/FoodsPage";
+import SettingsPage from "./pages/SettingsPage";
+import PlaceholderPage from "./pages/PlaceholderPage";
 import "./App.css";
 
-type Condition = { id: number; name: string; icon: string; color: string };
+const NAV = [
+  { to: "/", label: "Inicio", icon: "🏠" },
+  { to: "/pacientes", label: "Pacientes", icon: "👥" },
+  { to: "/agenda", label: "Agenda", icon: "📅" },
+  { to: "/alimentos", label: "Alimentos y recetas", icon: "🥕" },
+  { to: "/ajustes", label: "Ajustes", icon: "⚙️" },
+];
 
 function App() {
-  const [conditions, setConditions] = useState<Condition[]>([]);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    getDb()
-      .then((db) => db.select<Condition[]>("SELECT id, name, icon, color FROM conditions ORDER BY name"))
-      .then(setConditions)
-      .catch((e) => setError(String(e)));
-  }, []);
-
   return (
-    <main className="container">
-      <h1>Nutri Gestión</h1>
-      {error && <p style={{ color: "#c0392b" }}>No se pudo abrir la base de datos: {error}</p>}
-      <ul style={{ listStyle: "none", padding: 0, fontSize: "1.25rem" }}>
-        {conditions.map((c) => (
-          <li key={c.id} style={{ color: c.color }}>
-            {c.icon} {c.name}
-          </li>
+    <div className="layout">
+      <nav className="sidebar">
+        <div className="brand">Nutri Gestión</div>
+        {NAV.map((item) => (
+          <NavLink key={item.to} to={item.to} end={item.to === "/"} className="nav-button">
+            <span className="nav-icon">{item.icon}</span>
+            {item.label}
+          </NavLink>
         ))}
-      </ul>
-    </main>
+      </nav>
+      <main className="content">
+        <Routes>
+          <Route path="/" element={<HomePage />} />
+          <Route path="/pacientes" element={<PatientsPage />} />
+          <Route path="/pacientes/:id" element={<PatientPage />} />
+          <Route path="/agenda" element={<PlaceholderPage title="Agenda" />} />
+          <Route path="/alimentos" element={<FoodsPage />} />
+          <Route path="/ajustes" element={<SettingsPage />} />
+        </Routes>
+      </main>
+    </div>
   );
 }
 
