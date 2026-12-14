@@ -61,6 +61,13 @@ export async function listPatients(status: PatientStatus): Promise<PatientListIt
   return patients.map((p) => ({ ...p, conditions: byPatient.get(p.id) ?? [] }));
 }
 
+export async function listAllPatients(): Promise<Patient[]> {
+  const db = await getDb();
+  return db.select<Patient[]>(
+    "SELECT * FROM patients ORDER BY status, last_name COLLATE NOCASE, first_name COLLATE NOCASE",
+  );
+}
+
 export async function getPatient(id: number): Promise<Patient | null> {
   const db = await getDb();
   const rows = await db.select<Patient[]>("SELECT * FROM patients WHERE id = $1", [id]);

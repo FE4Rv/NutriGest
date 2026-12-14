@@ -1,11 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
 import { Food, FoodGroup, listFoodGroups, listFoods } from "../foods";
+import { formatDecimal } from "../numbers";
 import { matchesSearch } from "../search";
 
 const MAX_ROWS = 200;
-
-const formatNumber = (n: number, decimals = 1) =>
-  n.toLocaleString("es-ES", { minimumFractionDigits: 0, maximumFractionDigits: decimals });
 
 export default function FoodsPage() {
   const [foods, setFoods] = useState<Food[]>([]);
@@ -85,11 +83,11 @@ export default function FoodsPage() {
               <tr key={f.id}>
                 <td>{f.name}</td>
                 <td className="muted">{f.group_name ?? "—"}</td>
-                <td className="num">{formatNumber(f.kcal, 0)}</td>
-                <td className="num">{formatNumber(f.protein_g)}</td>
-                <td className="num">{formatNumber(f.fat_g)}</td>
-                <td className="num">{formatNumber(f.carbs_g)}</td>
-                <td className="num">{formatNumber(f.fiber_g)}</td>
+                <td className="num">{formatDecimal(f.kcal, 0)}</td>
+                <td className="num">{formatDecimal(f.protein_g)}</td>
+                <td className="num">{formatDecimal(f.fat_g)}</td>
+                <td className="num">{formatDecimal(f.carbs_g)}</td>
+                <td className="num">{formatDecimal(f.fiber_g)}</td>
               </tr>
             ))}
           </tbody>

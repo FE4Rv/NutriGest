@@ -1,31 +1,26 @@
-import { FormEvent, useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router";
-import ConfirmDialog from "../components/ConfirmDialog";
-import {
-  createPatient,
-  deletePatient,
-  fullName,
-  getPatient,
-  Patient,
-  PatientInput,
-  setPatientStatus,
-  SEX_LABELS,
-  Sex,
-  updatePatient,
-} from "../patients";
+import AppointmentDialog, { AppointmentDraft } from "../components/AppointmentDialog";
+import PatientDataTab from "../components/patient/PatientDataTab";
+import ConditionsTab from "../components/patient/ConditionsTab";
+import MeasurementsTab from "../components/patient/MeasurementsTab";
+import { Appointment, appointmentTime, getNextAppointment } from "../appointments";
+import { Condition, listPatientConditionBadges } from "../conditions";
+import { formatLongDate, parseIsoDate, todayIso } from "../dates";
+import { ageFromBirthDate, fullName, getPatient, Patient } from "../patients";
 
-const TABS = ["Datos", "Condiciones y alergias", "Revisiones", "Dietas"] as const;
-type Tab = (typeof TABS)[number];
+const TABS = [
+  { key: "data", label: "Datos", icon: "📝" },
+  { key: "conditions", label: "Condiciones y alergias", icon: "🩺" },
+  { key: "measurements", label: "Revisiones", icon: "📈" },
+  { key: "diets", label: "Dietas", icon: "🍽️" },
+] as const;
+type TabKey = (typeof TABS)[number]["key"];
 
-const EMPTY_FORM: PatientInput = {
-  first_name: "",
-  last_name: "",
-  birth_date: "",
-  sex: null,
-  phone: "",
-  email: "",
-  notes: "",
-};
+function nowIso(): string {
+  const d = new Date();
+  return `${todayIso()}T${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+}
 
 export default function PatientPage() {
   const { id } = useParams();
@@ -34,79 +29,56 @@ export default function PatientPage() {
   const navigate = useNavigate();
 
   const [patient, setPatient] = useState<Patient | null>(null);
-  const [form, setForm] = useState<PatientInput>(EMPTY_FORM);
-  const [tab, setTab] = useState<Tab>("Datos");
-  const [saving, setSaving] = useState(false);
-  const [message, setMessage] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [badges, setBadges] = useState<Condition[]>([]);
+  const [nextAppt, setNextAppt] = useState<Appointment | null>(null);
+  const [tab, setTab] = useState<TabKey>("data");
+  const [notFound, setNotFound] = useState(false);
+  const [draft, setDraft] = useState<AppointmentDraft | null>(null);
 
-  useEffect(() => {
+  const load = useCallback(async () => {
     if (patientId === null) return;
-    getPatient(patientId)
-      .then((p) => {
-        if (!p) {
-          setError("Este paciente ya no existe.");
-          return;
-        }
-        setPatient(p);
-        setForm({
-          first_name: p.first_name,
-          last_name: p.last_name,
-          birth_date: p.birth_date ?? "",
-          sex: p.sex,
-          phone: p.phone ?? "",
-          email: p.email ?? "",
-          notes: p.notes ?? "",
-        });
-      })
-      .catch((e) => setError(String(e)));
+    const [p, b, n] = await Promise.all([
+      getPatient(patientId),
+      listPatientConditionBadges(patientId),
+      getNextAppointment(patientId, nowIso()),
+    ]);
+    setNotFound(p === null);
+    setPatient(p);
+    setBadges(b);
+    setNextAppt(n);
   }, [patientId]);
 
-  const update = <K extends keyof PatientInput>(key: K, value: PatientInput[K]) => {
-    setForm((f) => ({ ...f, [key]: value }));
-    setMessage(null);
-  };
+  useEffect(() => {
+    setTab("data");
+    load();
+  }, [load]);
 
-  async function handleSave(e: FormEvent) {
-    e.preventDefault();
-    if (form.first_name.trim() === "") {
-      setError("Escribe al menos el nombre del paciente.");
-      return;
-    }
-    setSaving(true);
-    setError(null);
-    try {
-      if (patientId === null) {
-        const newId = await createPatient(form);
-        navigate(`/pacientes/${newId}`, { replace: true });
-      } else {
-        await updatePatient(patientId, form);
-        setPatient(await getPatient(patientId));
-        setMessage("Cambios guardados ✔");
-      }
-    } catch (err) {
-      setError(`No se pudo guardar: ${String(err)}`);
-    } finally {
-      setSaving(false);
-    }
+  if (notFound) {
+    return (
+      <section>
+        <button className="btn btn-link" onClick={() => navigate("/pacientes")}>
+          ← Volver a pacientes
+        </button>
+        <div className="empty-state">Este paciente ya no existe.</div>
+      </section>
+    );
   }
 
-  async function handleToggleArchive() {
-    if (!patient) return;
-    const next = patient.status === "active" ? "archived" : "active";
-    await setPatientStatus(patient.id, next);
-    setPatient({ ...patient, status: next });
-    setMessage(next === "archived" ? "Paciente archivado. Ya no aparece en la lista de activos." : "Paciente recuperado.");
+  if (isNew) {
+    return (
+      <section>
+        <button className="btn btn-link" onClick={() => navigate("/pacientes")}>
+          ← Volver a pacientes
+        </button>
+        <h1>Nuevo paciente</h1>
+        <PatientDataTab patient={null} onChanged={load} />
+      </section>
+    );
   }
 
-  async function handleDelete() {
-    if (!patient) return;
-    await deletePatient(patient.id);
-    navigate("/pacientes", { replace: true });
-  }
+  if (!patient) return null;
 
-  const title = isNew ? "Nuevo paciente" : patient ? fullName(patient) : "";
+  const age = ageFromBirthDate(patient.birth_date);
 
   return (
     <section>
@@ -114,124 +86,64 @@ export default function PatientPage() {
         ← Volver a pacientes
       </button>
 
-      <div className="page-header">
-        <h1>
-          {title}
-          {patient?.status === "archived" && <span className="badge">Archivado</span>}
-        </h1>
+      <div className="patient-header">
+        <div className="avatar" aria-hidden>
+          {(patient.first_name[0] ?? "").toUpperCase()}
+          {(patient.last_name[0] ?? "").toUpperCase()}
+        </div>
+        <div className="patient-header-main">
+          <h1>
+            {fullName(patient)}
+            {badges.map((c) => (
+              <span key={c.id} className="condition-icon" title={c.name}>
+                {c.icon}
+              </span>
+            ))}
+            {patient.status === "archived" && <span className="badge">Archivado</span>}
+          </h1>
+          <p className="subtitle">
+            {[age !== null ? `${age} años` : null, patient.phone, patient.email].filter(Boolean).join(" · ") ||
+              "Sin datos de contacto"}
+          </p>
+          {nextAppt && (
+            <p className="next-appt">
+              📅 Próxima cita: {formatLongDate(parseIsoDate(nextAppt.starts_at))} a las {appointmentTime(nextAppt)}
+            </p>
+          )}
+        </div>
+        <button
+          className="btn btn-secondary"
+          onClick={() => setDraft({ patient_id: patient.id, date: todayIso(), time: "", duration_min: 30, notes: "" })}
+        >
+          📅 Nueva cita
+        </button>
       </div>
 
-      {!isNew && (
-        <div className="tabs">
-          {TABS.map((t) => (
-            <button key={t} className={tab === t ? "active" : ""} onClick={() => setTab(t)}>
-              {t}
-            </button>
-          ))}
+      <div className="tabs">
+        {TABS.map((t) => (
+          <button key={t.key} className={tab === t.key ? "active" : ""} onClick={() => setTab(t.key)}>
+            <span aria-hidden>{t.icon}</span> {t.label}
+          </button>
+        ))}
+      </div>
+
+      {tab === "data" && <PatientDataTab patient={patient} onChanged={load} />}
+      {tab === "conditions" && <ConditionsTab patientId={patient.id} onChanged={load} />}
+      {tab === "measurements" && <MeasurementsTab patientId={patient.id} />}
+      {tab === "diets" && (
+        <div className="empty-state">
+          Las dietas llegan en la próxima versión: aquí podrás crear el plan semanal y sacar el PDF.
         </div>
       )}
 
-      {error && <p className="error">{error}</p>}
-
-      {(isNew || tab === "Datos") && (
-        <form className="card form" onSubmit={handleSave}>
-          <div className="form-grid">
-            <label>
-              Nombre *
-              <input
-                className="big-input"
-                value={form.first_name}
-                onChange={(e) => update("first_name", e.target.value)}
-                autoFocus={isNew}
-              />
-            </label>
-            <label>
-              Apellidos
-              <input className="big-input" value={form.last_name} onChange={(e) => update("last_name", e.target.value)} />
-            </label>
-            <label>
-              Fecha de nacimiento
-              <input
-                className="big-input"
-                type="date"
-                value={form.birth_date ?? ""}
-                onChange={(e) => update("birth_date", e.target.value)}
-              />
-            </label>
-            <label>
-              Sexo
-              <select
-                className="big-input"
-                value={form.sex ?? ""}
-                onChange={(e) => update("sex", e.target.value === "" ? null : (e.target.value as Sex))}
-              >
-                <option value="">—</option>
-                {(Object.keys(SEX_LABELS) as Sex[]).map((s) => (
-                  <option key={s} value={s}>
-                    {SEX_LABELS[s]}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label>
-              Teléfono
-              <input className="big-input" type="tel" value={form.phone ?? ""} onChange={(e) => update("phone", e.target.value)} />
-            </label>
-            <label>
-              Correo electrónico
-              <input className="big-input" type="email" value={form.email ?? ""} onChange={(e) => update("email", e.target.value)} />
-            </label>
-            <label className="full-width">
-              Notas
-              <textarea
-                className="big-input"
-                rows={5}
-                value={form.notes ?? ""}
-                onChange={(e) => update("notes", e.target.value)}
-              />
-            </label>
-          </div>
-
-          <div className="form-actions">
-            <button type="submit" className="btn btn-primary btn-large" disabled={saving}>
-              {saving ? "Guardando…" : isNew ? "Crear paciente" : "Guardar cambios"}
-            </button>
-            {message && <span className="success">{message}</span>}
-          </div>
-
-          {patient && (
-            <div className="danger-zone">
-              <button type="button" className="btn btn-secondary" onClick={handleToggleArchive}>
-                {patient.status === "active" ? "📦 Archivar paciente" : "↩️ Recuperar paciente"}
-              </button>
-              <button type="button" className="btn btn-danger" onClick={() => setConfirmDelete(true)}>
-                🗑️ Eliminar paciente
-              </button>
-            </div>
-          )}
-        </form>
-      )}
-
-      {!isNew && tab !== "Datos" && (
-        <div className="card">
-          <p className="muted">Esta sección todavía está en preparación.</p>
-        </div>
-      )}
-
-      <ConfirmDialog
-        open={confirmDelete}
-        title="¿Eliminar este paciente?"
-        confirmLabel="Sí, eliminar"
-        danger
-        onConfirm={handleDelete}
-        onCancel={() => setConfirmDelete(false)}
-      >
-        <p>
-          Se borrarán para siempre los datos de <strong>{patient ? fullName(patient) : ""}</strong>, junto con sus
-          revisiones, dietas y citas. Esto no se puede deshacer.
-        </p>
-        <p className="muted">Si solo quieres que no aparezca en la lista, usa «Archivar paciente».</p>
-      </ConfirmDialog>
+      <AppointmentDialog
+        draft={draft}
+        onClose={() => setDraft(null)}
+        onSaved={() => {
+          setDraft(null);
+          load();
+        }}
+      />
     </section>
   );
 }
