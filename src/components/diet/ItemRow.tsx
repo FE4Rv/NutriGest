@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import GramsInput from "../GramsInput";
+import AutoTextarea from "../AutoTextarea";
 import { DietItem } from "../../diets";
 import { RESTRICTION_LABELS, restrictionName } from "../../restrictions";
 import { formatDecimal } from "../../numbers";
@@ -52,12 +53,16 @@ export default function ItemRow({ item, data, onChange, onDelete }: Props) {
           </>
         )}
       </div>
-      <input
+      <AutoTextarea
         className="big-input diet-item-qty"
         value={qty}
-        onChange={(e) => setQty(e.target.value)}
+        onChange={(e) => setQty(e.target.value.replace(/\r?\n/g, " "))}
         onBlur={commitQty}
-        onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLInputElement).blur()}
+        onKeyDown={(e) => {
+          if (e.key !== "Enter") return;
+          e.preventDefault();
+          e.currentTarget.blur();
+        }}
         placeholder="Texto para el paciente (ej. 2 rebanadas)"
         aria-label="Texto para el paciente"
       />

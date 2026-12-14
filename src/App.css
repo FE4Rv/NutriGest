@@ -343,6 +343,13 @@ section > .btn-link:first-child {
   min-width: 0;
 }
 
+.auto-textarea {
+  resize: none;
+  overflow: hidden;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
 .big-input.wide {
   width: 100%;
 }
@@ -1610,7 +1617,7 @@ textarea.big-input {
 .diet-item {
   display: grid;
   grid-template-columns: minmax(180px, 1.4fr) auto minmax(160px, 1fr) 5.5rem auto;
-  align-items: center;
+  align-items: start;
   gap: 0.75rem;
   padding: 0.5rem 0.5rem 0.5rem 0.9rem;
 }
@@ -1626,6 +1633,9 @@ textarea.big-input {
 .diet-item-name {
   display: flex;
   flex-direction: column;
+  min-width: 0;
+  padding-top: 0.45rem;
+  overflow-wrap: anywhere;
 }
 
 .item-warning {
@@ -1638,14 +1648,17 @@ textarea.big-input {
   display: flex;
   align-items: center;
   gap: 0.35rem;
+  min-height: 2.4rem;
 }
 
 .diet-item-qty {
   padding: 0.45rem 0.7rem;
   font-size: 0.95rem;
+  line-height: 1.35;
 }
 
 .diet-item-kcal {
+  padding-top: 0.5rem;
   text-align: right;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
@@ -1663,6 +1676,7 @@ textarea.big-input {
 
 .week-table th,
 .week-table td {
+  overflow-wrap: anywhere;
   border: 1px solid var(--line-soft);
   padding: 0.5rem 0.6rem;
   vertical-align: top;

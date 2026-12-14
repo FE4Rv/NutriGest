@@ -4,6 +4,7 @@ import ConfirmDialog from "../ConfirmDialog";
 import SearchBox, { SearchOption } from "../SearchBox";
 import FoodEditor from "./FoodEditor";
 import GramsInput from "../GramsInput";
+import AutoTextarea from "../AutoTextarea";
 import { Food, FoodGroup, listFoodGroups, listFoods } from "../../foods";
 import {
   countRecipeUsage,
@@ -40,6 +41,8 @@ export default function RecipeEditor({ recipe, open, onClose, onChanged }: Props
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [deleteState, setDeleteState] = useState<{ usage: number } | null>(null);
+  const [pdfBusy, setPdfBusy] = useState(false);
+  const [pdfMessage, setPdfMessage] = useState<string | null>(null);
 
   const foodsById = useMemo(() => new Map(foods.map((f) => [f.id, f])), [foods]);
 
@@ -60,6 +63,7 @@ export default function RecipeEditor({ recipe, open, onClose, onChanged }: Props
     setIngredients([]);
     setMessage(null);
     setError(null);
+    setPdfMessage(null);
     loadFoods();
     if (recipe) listIngredients(recipe.id).then(setIngredients);
   }, [open, recipe, loadFoods]);
@@ -107,6 +111,26 @@ export default function RecipeEditor({ recipe, open, onClose, onChanged }: Props
     await updateRecipe(id, name, instructions);
     onChanged();
     onClose();
+  }
+
+  async function handlePdf() {
+    setError(null);
+    setPdfMessage(null);
+    if (name.trim() === "") return setError("Escribe el nombre de la receta.");
+    if (ingredients.length === 0 && instructions.trim() === "")
+      return setError("Añade algún ingrediente o la preparación antes de descargar el PDF.");
+    setPdfBusy(true);
+    try {
+      const id = await ensureRecipeId();
+      await updateRecipe(id, name, instructions);
+      onChanged();
+      const { exportRecipePdf } = await import("../../pdf/exportRecipePdf");
+      if (await exportRecipePdf({ id, name: name.trim(), instructions })) setPdfMessage("PDF guardado ✔");
+    } catch (e) {
+      setError(`No se pudo crear el PDF: ${String(e)}`);
+    } finally {
+      setPdfBusy(false);
+    }
   }
 
   async function askDelete() {
@@ -163,6 +187,9 @@ export default function RecipeEditor({ recipe, open, onClose, onChanged }: Props
                 🗑️ Borrar receta
               </button>
             )}
+            <button className="btn btn-secondary" onClick={handlePdf} disabled={pdfBusy}>
+              {pdfBusy ? "Creando PDF…" : "📄 Descargar PDF"}
+            </button>
             <button className="btn btn-primary" onClick={handleSave}>
               Guardar y cerrar
             </button>
@@ -240,15 +267,16 @@ export default function RecipeEditor({ recipe, open, onClose, onChanged }: Props
 
         <label className="field-block form-section">
           <span className="field-label">Preparación (opcional)</span>
-          <textarea
+          <AutoTextarea
             className="big-input wide"
-            rows={4}
+            minRows={4}
             value={instructions}
             onChange={(e) => setInstructions(e.target.value)}
-            placeholder="Pasos para prepararla…"
+            placeholder={"Escribe cada paso en una línea nueva (pulsa Intro entre pasos).\nEn el PDF saldrán numerados."}
           />
         </label>
         {error && <p className="error">{error}</p>}
+        {pdfMessage && <p className="success">{pdfMessage}</p>}
       </Modal>
 
       <FoodEditor

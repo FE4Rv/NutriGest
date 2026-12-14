@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router";
+import AutoTextarea from "../components/AutoTextarea";
 import ConfirmDialog from "../components/ConfirmDialog";
 import MealCard from "../components/diet/MealCard";
 import NutrientsLine from "../components/diet/NutrientsLine";
@@ -228,9 +229,9 @@ export default function DietEditorPage() {
         </label>
         <label className="full-width">
           Notas para el paciente (salen en el PDF solo si escribes algo)
-          <textarea
+          <AutoTextarea
             className="big-input"
-            rows={2}
+            minRows={3}
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
             onBlur={() => saveHeader({ notes })}

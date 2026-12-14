@@ -1,26 +1,7 @@
-import { Document, Font, Image, Page, StyleSheet, Text, View } from "@react-pdf/renderer";
-import inter400 from "@fontsource/inter/files/inter-latin-400-normal.woff?url";
-import inter500 from "@fontsource/inter/files/inter-latin-500-normal.woff?url";
-import inter600 from "@fontsource/inter/files/inter-latin-600-normal.woff?url";
-import inter700 from "@fontsource/inter/files/inter-latin-700-normal.woff?url";
+import { Document, Image, Page, StyleSheet, Text, View } from "@react-pdf/renderer";
 import { DAY_NAMES } from "../diets";
+import { ACCENT, LINE, LINE_SOFT, MUTED, TEXT } from "./theme";
 
-Font.register({
-  family: "Inter",
-  fonts: [
-    { src: inter400, fontWeight: 400 },
-    { src: inter500, fontWeight: 500 },
-    { src: inter600, fontWeight: 600 },
-    { src: inter700, fontWeight: 700 },
-  ],
-});
-Font.registerHyphenationCallback((word) => [word]);
-
-const ACCENT = "#2f6f62";
-const TEXT = "#1f2a28";
-const MUTED = "#6b7775";
-const LINE = "#cfd6d4";
-const LINE_SOFT = "#e4e9e8";
 const MEAL_COL = 82;
 
 export type PdfItem = { name: string; qty: string | null };
