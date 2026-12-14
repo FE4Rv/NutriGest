@@ -84,13 +84,9 @@ a {
 }
 
 .brand-mark {
-  display: grid;
-  place-items: center;
-  width: 2.2rem;
-  height: 2.2rem;
-  border-radius: 10px;
-  background: var(--accent-soft);
-  font-size: 1.2rem;
+  width: 2.4rem;
+  height: 2.4rem;
+  flex-shrink: 0;
 }
 
 .nav-button {

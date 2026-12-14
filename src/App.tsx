@@ -8,6 +8,7 @@ import DietEditorPage from "./pages/DietEditorPage";
 import FoodsPage from "./pages/FoodsPage";
 import SettingsPage from "./pages/SettingsPage";
 import { autoBackup } from "./backup";
+import logo from "./assets/logo.svg";
 import "./App.css";
 
 const NAV = [
@@ -29,9 +30,7 @@ function App() {
     <div className="layout">
       <nav className="sidebar">
         <div className="brand">
-          <span className="brand-mark" aria-hidden>
-            🌿
-          </span>
+          <img className="brand-mark" src={logo} alt="" aria-hidden />
           Nutri Gestión
         </div>
         {NAV.map((item) => (
