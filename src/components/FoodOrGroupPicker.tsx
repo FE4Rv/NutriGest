@@ -1,8 +1,12 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
+import SearchBox, { SearchOption } from "./SearchBox";
 import { Food, FoodGroup, listFoodGroups, listFoods } from "../foods";
 import { matchesSearch } from "../search";
 
-export type FoodOrGroup = { kind: "food" | "group"; id: number; name: string };
+export type FoodOrGroup =
+  | { kind: "food"; id: number; name: string }
+  | { kind: "group"; id: number; name: string }
+  | { kind: "custom"; name: string };
 
 type Props = {
   value: FoodOrGroup | null;
@@ -14,7 +18,6 @@ const MAX_FOODS = 8;
 export default function FoodOrGroupPicker({ value, onChange }: Props) {
   const [foods, setFoods] = useState<Food[]>([]);
   const [groups, setGroups] = useState<FoodGroup[]>([]);
-  const [search, setSearch] = useState("");
 
   useEffect(() => {
     Promise.all([listFoods(), listFoodGroups()]).then(([f, g]) => {
@@ -23,20 +26,11 @@ export default function FoodOrGroupPicker({ value, onChange }: Props) {
     });
   }, []);
 
-  const matchingGroups = useMemo(
-    () => (search.trim() === "" ? [] : groups.filter((g) => matchesSearch(g.name, search))),
-    [groups, search],
-  );
-  const matchingFoods = useMemo(
-    () => (search.trim() === "" ? [] : foods.filter((f) => matchesSearch(f.name, search))),
-    [foods, search],
-  );
-
   if (value) {
     return (
       <div className="picker-selected">
         <span>
-          {value.kind === "group" ? "📂 Todo el grupo: " : "🥄 "}
+          {value.kind === "group" ? "📂 Todo el grupo: " : value.kind === "custom" ? "✏️ " : "🥄 "}
           <strong>{value.name}</strong>
         </span>
         <button type="button" className="btn btn-secondary btn-small" onClick={() => onChange(null)}>
@@ -46,45 +40,49 @@ export default function FoodOrGroupPicker({ value, onChange }: Props) {
     );
   }
 
-  const choose = (v: FoodOrGroup) => {
-    onChange(v);
-    setSearch("");
+  const getOptions = (query: string): SearchOption[] => {
+    const text = query.trim();
+    const custom: SearchOption = {
+      key: "custom",
+      label: (
+        <>
+          ✏️ Escribir tal cual: <strong>«{text}»</strong>
+        </>
+      ),
+      onSelect: () => onChange({ kind: "custom", name: text }),
+    };
+    const groupOptions = groups
+      .filter((g) => matchesSearch(g.name, query))
+      .map<SearchOption>((g) => ({
+        key: `g${g.id}`,
+        label: (
+          <>
+            📂 <strong>Todo el grupo:</strong> {g.name}
+          </>
+        ),
+        onSelect: () => onChange({ kind: "group", id: g.id, name: g.name }),
+      }));
+    const foodOptions = foods
+      .filter((f) => matchesSearch(f.name, query))
+      .slice(0, MAX_FOODS)
+      .map<SearchOption>((f) => ({
+        key: `f${f.id}`,
+        label: (
+          <>
+            🥄 {f.name}
+            {f.group_name && <span className="muted"> · {f.group_name}</span>}
+          </>
+        ),
+        onSelect: () => onChange({ kind: "food", id: f.id, name: f.name }),
+      }));
+    return [custom, ...groupOptions, ...foodOptions];
   };
 
   return (
-    <div className="picker">
-      <input
-        className="big-input"
-        type="search"
-        placeholder="Escribe un alimento o un grupo (por ejemplo: leche, frutos secos)…"
-        value={search}
-        onChange={(e) => setSearch(e.target.value)}
-      />
-      {search.trim() !== "" && (
-        <ul className="picker-results">
-          {matchingGroups.map((g) => (
-            <li key={`g${g.id}`}>
-              <button type="button" onClick={() => choose({ kind: "group", id: g.id, name: g.name })}>
-                📂 <strong>Todo el grupo:</strong> {g.name}
-              </button>
-            </li>
-          ))}
-          {matchingFoods.slice(0, MAX_FOODS).map((f) => (
-            <li key={`f${f.id}`}>
-              <button type="button" onClick={() => choose({ kind: "food", id: f.id, name: f.name })}>
-                🥄 {f.name}
-                {f.group_name && <span className="muted"> · {f.group_name}</span>}
-              </button>
-            </li>
-          ))}
-          {matchingGroups.length === 0 && matchingFoods.length === 0 && (
-            <li className="picker-empty">No hay ningún alimento ni grupo con ese nombre.</li>
-          )}
-          {matchingFoods.length > MAX_FOODS && (
-            <li className="picker-empty">Hay más resultados: escribe más letras para afinar.</li>
-          )}
-        </ul>
-      )}
-    </div>
+    <SearchBox
+      placeholder="Escribe un alimento o un grupo (por ejemplo: zanahoria, frutos secos)…"
+      getOptions={getOptions}
+      maxResults={14}
+    />
   );
 }

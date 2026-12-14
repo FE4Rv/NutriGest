@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useState } from "react";
-import { useNavigate, useParams } from "react-router";
+import { useNavigate, useParams, useSearchParams } from "react-router";
 import AppointmentDialog, { AppointmentDraft } from "../components/AppointmentDialog";
 import PatientDataTab from "../components/patient/PatientDataTab";
 import ConditionsTab from "../components/patient/ConditionsTab";
 import MeasurementsTab from "../components/patient/MeasurementsTab";
+import DietsTab from "../components/patient/DietsTab";
 import { Appointment, appointmentTime, getNextAppointment } from "../appointments";
 import { Condition, listPatientConditionBadges } from "../conditions";
 import { formatLongDate, parseIsoDate, todayIso } from "../dates";
@@ -27,11 +28,14 @@ export default function PatientPage() {
   const isNew = id === "nuevo";
   const patientId = isNew ? null : Number(id);
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const requestedTab = TABS.find((t) => t.key === searchParams.get("tab"))?.key ?? "data";
 
   const [patient, setPatient] = useState<Patient | null>(null);
   const [badges, setBadges] = useState<Condition[]>([]);
   const [nextAppt, setNextAppt] = useState<Appointment | null>(null);
-  const [tab, setTab] = useState<TabKey>("data");
+  const tab: TabKey = requestedTab;
+  const setTab = (key: TabKey) => setSearchParams(key === "data" ? {} : { tab: key }, { replace: true });
   const [notFound, setNotFound] = useState(false);
   const [draft, setDraft] = useState<AppointmentDraft | null>(null);
 
@@ -49,7 +53,6 @@ export default function PatientPage() {
   }, [patientId]);
 
   useEffect(() => {
-    setTab("data");
     load();
   }, [load]);
 
@@ -130,11 +133,7 @@ export default function PatientPage() {
       {tab === "data" && <PatientDataTab patient={patient} onChanged={load} />}
       {tab === "conditions" && <ConditionsTab patientId={patient.id} onChanged={load} />}
       {tab === "measurements" && <MeasurementsTab patientId={patient.id} />}
-      {tab === "diets" && (
-        <div className="empty-state">
-          Las dietas llegan en la próxima versión: aquí podrás crear el plan semanal y sacar el PDF.
-        </div>
-      )}
+      {tab === "diets" && <DietsTab patientId={patient.id} />}
 
       <AppointmentDialog
         draft={draft}

@@ -15,6 +15,7 @@ import {
   deleteRestriction,
   listRestrictions,
   Restriction,
+  restrictionName,
   RESTRICTION_LABELS,
   RESTRICTION_TYPES,
   RestrictionType,
@@ -86,6 +87,7 @@ export default function ConditionsTab({ patientId, onChanged }: Props) {
       patient_id: patientId,
       food_id: newTarget.kind === "food" ? newTarget.id : null,
       food_group_id: newTarget.kind === "group" ? newTarget.id : null,
+      custom_name: newTarget.kind === "custom" ? newTarget.name : null,
       type: newType,
       note: newNote.trim() === "" ? null : newNote.trim(),
     });
@@ -100,8 +102,6 @@ export default function ConditionsTab({ patientId, onChanged }: Props) {
     setRestrictionToRemove(null);
     await load();
   }
-
-  const restrictionName = (r: Restriction) => r.food_name ?? `Todo el grupo: ${r.group_name}`;
 
   return (
     <div className="stack">
@@ -156,7 +156,10 @@ export default function ConditionsTab({ patientId, onChanged }: Props) {
 
       <div className="card">
         <h2>Alergias, intolerancias y alimentos que no le gustan</h2>
-        <p className="hint">El editor de dietas avisará en rojo si añades uno de estos alimentos.</p>
+        <p className="hint">
+          Busca el alimento o escríbelo tal cual (por ejemplo «zanahoria» o «picante»). El editor de dietas avisará en
+          rojo si añades algo que coincida.
+        </p>
 
         <div className="restriction-columns">
           {RESTRICTION_TYPES.map((type) => {

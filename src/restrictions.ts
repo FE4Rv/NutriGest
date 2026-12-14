@@ -7,6 +7,7 @@ export type Restriction = {
   patient_id: number;
   food_id: number | null;
   food_group_id: number | null;
+  custom_name: string | null;
   type: RestrictionType;
   note: string | null;
   food_name: string | null;
@@ -17,6 +18,7 @@ export type RestrictionInput = {
   patient_id: number;
   food_id: number | null;
   food_group_id: number | null;
+  custom_name: string | null;
   type: RestrictionType;
   note: string | null;
 };
@@ -29,6 +31,12 @@ export const RESTRICTION_LABELS: Record<RestrictionType, { one: string; many: st
   dislike: { one: "No le gusta", many: "No le gusta", icon: "👎" },
 };
 
+export function restrictionName(r: Pick<Restriction, "food_name" | "group_name" | "custom_name">): string {
+  if (r.food_name) return r.food_name;
+  if (r.group_name) return `Todo el grupo: ${r.group_name}`;
+  return r.custom_name ?? "";
+}
+
 export async function listRestrictions(patientId: number): Promise<Restriction[]> {
   const db = await getDb();
   return db.select<Restriction[]>(
@@ -37,7 +45,7 @@ export async function listRestrictions(patientId: number): Promise<Restriction[]
        LEFT JOIN foods f ON f.id = r.food_id
        LEFT JOIN food_groups g ON g.id = r.food_group_id
       WHERE r.patient_id = $1
-      ORDER BY COALESCE(f.name, g.name) COLLATE NOCASE`,
+      ORDER BY COALESCE(f.name, g.name, r.custom_name) COLLATE NOCASE`,
     [patientId],
   );
 }
@@ -45,8 +53,9 @@ export async function listRestrictions(patientId: number): Promise<Restriction[]
 export async function createRestriction(input: RestrictionInput): Promise<void> {
   const db = await getDb();
   await db.execute(
-    "INSERT INTO restrictions (patient_id, food_id, food_group_id, type, note) VALUES ($1, $2, $3, $4, $5)",
-    [input.patient_id, input.food_id, input.food_group_id, input.type, input.note],
+    `INSERT INTO restrictions (patient_id, food_id, food_group_id, custom_name, type, note)
+     VALUES ($1, $2, $3, $4, $5, $6)`,
+    [input.patient_id, input.food_id, input.food_group_id, input.custom_name, input.type, input.note],
   );
 }
 

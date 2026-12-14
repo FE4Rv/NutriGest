@@ -3,11 +3,17 @@ import { getDb } from "./db";
 export type AppSettings = {
   nutritionist_name: string;
   nutritionist_phone: string;
+  logo_data_url: string;
+  backup_folder: string;
+  last_backup_at: string;
 };
 
 const DEFAULTS: AppSettings = {
   nutritionist_name: "",
   nutritionist_phone: "",
+  logo_data_url: "",
+  backup_folder: "",
+  last_backup_at: "",
 };
 
 export async function getSettings(): Promise<AppSettings> {

@@ -16,6 +16,7 @@ export default function HomePage() {
   const [patients, setPatients] = useState<PatientListItem[]>([]);
   const [search, setSearch] = useState("");
   const [draft, setDraft] = useState<AppointmentDraft | null>(null);
+  const [needsSetup, setNeedsSetup] = useState({ profile: false, backup: false });
   const today = todayIso();
 
   const loadAppointments = useCallback(() => {
@@ -23,7 +24,10 @@ export default function HomePage() {
   }, [today]);
 
   useEffect(() => {
-    getSettings().then((s) => setName(s.nutritionist_name.split(" ")[0] ?? ""));
+    getSettings().then((s) => {
+      setName(s.nutritionist_name.split(" ")[0] ?? "");
+      setNeedsSetup({ profile: s.nutritionist_name === "", backup: s.backup_folder === "" });
+    });
     listPatients("active").then(setPatients);
     loadAppointments();
   }, [loadAppointments]);
@@ -47,6 +51,20 @@ export default function HomePage() {
         </h1>
         <p className="subtitle">{formatLongDate(new Date())}</p>
       </div>
+
+      {(needsSetup.profile || needsSetup.backup) && (
+        <div className="setup-hint">
+          <span>
+            👋 Antes de empezar, en Ajustes
+            {needsSetup.profile && " escribe tu nombre y teléfono (salen en el PDF)"}
+            {needsSetup.profile && needsSetup.backup && " y"}
+            {needsSetup.backup && " elige dónde guardar las copias de seguridad"}.
+          </span>
+          <button className="btn btn-primary" onClick={() => navigate("/ajustes")}>
+            Ir a Ajustes
+          </button>
+        </div>
+      )}
 
       <div className="home-grid">
         <div className="card">

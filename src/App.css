@@ -1233,3 +1233,522 @@ textarea.big-input {
   font-weight: 600;
   color: var(--danger);
 }
+
+/* Shared additions */
+
+.no-margin {
+  margin: 0 !important;
+}
+
+.form-section {
+  margin-top: 1.25rem;
+}
+
+.field-block {
+  display: flex;
+  flex-direction: column;
+}
+
+.tabs-spaced {
+  margin-top: 1.25rem;
+}
+
+.tag {
+  display: inline-block;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--accent);
+  background: var(--accent-soft);
+  border-radius: 999px;
+  padding: 0.05rem 0.6rem;
+  margin-left: 0.5rem;
+  vertical-align: middle;
+}
+
+.badge-accent {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.picker-results button.highlighted {
+  background: var(--accent-soft);
+}
+
+.grams-input {
+  width: 5.5rem;
+  text-align: right;
+  padding: 0.45rem 0.6rem;
+}
+
+.table-wrap.flat {
+  box-shadow: none;
+}
+
+.add-row {
+  margin-top: 0.75rem;
+}
+
+.alert-danger {
+  background: var(--danger-soft);
+  border: 1px solid #ecc2be;
+  border-left: 5px solid var(--danger);
+  color: #7d1a15;
+  border-radius: 10px;
+  padding: 1rem 1.25rem;
+  margin-bottom: 1.25rem;
+}
+
+.alert-danger ul {
+  margin: 0.5rem 0 0;
+  padding-left: 1.25rem;
+}
+
+.app-alert {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.btn-inline {
+  font: inherit;
+  font-weight: 600;
+  color: inherit;
+  background: none;
+  border: none;
+  padding: 0;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.setup-hint {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  background: var(--accent-soft);
+  border-radius: var(--radius);
+  padding: 1rem 1.25rem;
+  margin-bottom: 1.25rem;
+}
+
+/* Recipes */
+
+.recipe-grid {
+  list-style: none;
+  margin: 1rem 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 1rem;
+}
+
+.recipe-card {
+  font: inherit;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  text-align: left;
+  padding: 1.1rem 1.25rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  cursor: pointer;
+  color: var(--text);
+}
+
+.recipe-card:hover {
+  border-color: var(--accent);
+  background: var(--accent-softer);
+}
+
+.totals-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1.5rem;
+  background: var(--accent-softer);
+  border: 1px solid var(--accent-soft);
+  border-radius: 10px;
+  padding: 0.75rem 1rem;
+  margin: 1rem 0;
+}
+
+.totals-label {
+  font-weight: 700;
+}
+
+/* Diets list */
+
+.diet-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.diet-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 1rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1rem 1.25rem;
+  box-shadow: var(--shadow);
+}
+
+.diet-list li.current {
+  border-left: 5px solid var(--accent);
+}
+
+.diet-info {
+  display: flex;
+  flex-direction: column;
+}
+
+.diet-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+/* Diet editor */
+
+.diet-meta {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 1rem 1.25rem;
+  margin-bottom: 1.25rem;
+}
+
+.diet-meta label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  font-weight: 600;
+  font-size: 0.95rem;
+}
+
+.diet-meta .full-width {
+  grid-column: 1 / -1;
+}
+
+.day-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-bottom: 1.25rem;
+}
+
+.day-tabs button {
+  font: inherit;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 7.5rem;
+  padding: 0.55rem 0.9rem;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  cursor: pointer;
+  color: var(--text);
+  font-weight: 600;
+}
+
+.day-tabs button small {
+  font-weight: 400;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.day-tabs button:hover:not(.active) {
+  background: var(--accent-softer);
+}
+
+.day-tabs button.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+
+.day-tabs button.active small {
+  color: #d6e8e4;
+}
+
+.day-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 280px;
+  gap: 1.25rem;
+  align-items: start;
+}
+
+@media (max-width: 1250px) {
+  .day-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.day-summary {
+  position: sticky;
+  top: 1rem;
+}
+
+.big-number {
+  font-size: 2.4rem;
+  font-weight: 700;
+  line-height: 1.1;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+
+.big-number small {
+  font-size: 1rem;
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.day-summary dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.4rem 1rem;
+  margin: 1rem 0;
+}
+
+.day-summary dt {
+  color: var(--muted);
+}
+
+.day-summary dd {
+  margin: 0;
+  text-align: right;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.meal-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1rem 1.25rem 1.25rem;
+  box-shadow: var(--shadow);
+}
+
+.meal-header {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  margin-bottom: 0.75rem;
+}
+
+.meal-name {
+  font: inherit;
+  font-size: 1.2rem;
+  font-weight: 700;
+  color: var(--accent);
+  border: 1px solid transparent;
+  border-radius: 8px;
+  padding: 0.25rem 0.5rem;
+  margin-left: -0.5rem;
+  background: none;
+  min-width: 0;
+  width: 14rem;
+}
+
+.meal-name:hover {
+  border-color: var(--border);
+}
+
+.meal-name:focus {
+  border-color: var(--accent);
+  outline: none;
+  background: var(--surface);
+}
+
+.meal-buttons {
+  display: flex;
+  margin-left: auto;
+}
+
+.meal-buttons .icon-button:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+
+.nutrients {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.2rem 0.9rem;
+  color: var(--muted);
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.nutrients .kcal {
+  color: var(--text);
+  font-weight: 700;
+}
+
+.nutrients.strong {
+  font-size: 1rem;
+}
+
+.diet-items {
+  list-style: none;
+  margin: 0 0 0.75rem;
+  padding: 0;
+  border: 1px solid var(--line-soft);
+  border-radius: 10px;
+}
+
+.diet-item {
+  display: grid;
+  grid-template-columns: minmax(180px, 1.4fr) auto minmax(160px, 1fr) 5.5rem auto;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.5rem 0.5rem 0.5rem 0.9rem;
+}
+
+.diet-item + .diet-item {
+  border-top: 1px solid var(--line-soft);
+}
+
+.diet-item.has-warning {
+  background: var(--danger-soft);
+}
+
+.diet-item-name {
+  display: flex;
+  flex-direction: column;
+}
+
+.item-warning {
+  color: var(--danger);
+  font-weight: 600;
+  font-size: 0.88rem;
+}
+
+.diet-item-grams {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.diet-item-qty {
+  padding: 0.45rem 0.7rem;
+  font-size: 0.95rem;
+}
+
+.diet-item-kcal {
+  text-align: right;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* Week overview */
+
+.week-table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  min-width: 980px;
+}
+
+.week-table th,
+.week-table td {
+  border: 1px solid var(--line-soft);
+  padding: 0.5rem 0.6rem;
+  vertical-align: top;
+  text-align: left;
+  font-size: 0.9rem;
+}
+
+.week-table thead th {
+  text-align: center;
+  background: var(--surface);
+}
+
+.week-table tbody th {
+  width: 8.5rem;
+  color: var(--accent);
+}
+
+.week-table td {
+  cursor: pointer;
+}
+
+.week-table td:hover {
+  background: var(--accent-softer);
+}
+
+.week-table ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.week-table li + li {
+  margin-top: 0.25rem;
+}
+
+.week-table li.has-warning {
+  color: var(--danger);
+  font-weight: 600;
+}
+
+.week-totals td,
+.week-totals th {
+  font-weight: 700;
+  background: var(--accent-softer);
+}
+
+/* Settings additions */
+
+.logo-row {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+  flex-wrap: wrap;
+}
+
+.logo-preview {
+  display: grid;
+  place-items: center;
+  width: 160px;
+  height: 80px;
+  border: 1px dashed var(--border);
+  border-radius: 10px;
+  background: #fff;
+  overflow: hidden;
+}
+
+.logo-preview img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+
+.backup-folder {
+  margin-bottom: 0.5rem;
+}
+
+.backup-folder code {
+  display: block;
+  background: var(--line-soft);
+  border-radius: 8px;
+  padding: 0.6rem 0.9rem;
+  font-family: Consolas, monospace;
+  font-size: 0.95rem;
+  word-break: break-all;
+}

@@ -11,19 +11,28 @@ import {
   listConditions,
   updateCondition,
 } from "../conditions";
-import { AppSettings, getSettings, saveSettings } from "../settings";
+import { open } from "@tauri-apps/plugin-dialog";
+import { getSettings, saveSettings } from "../settings";
+import { bytesToBase64, readFile } from "../files";
+import { runBackup } from "../backup";
+import { formatLongDate, parseIsoDate } from "../dates";
 
 type Editing = { id: number | null } & ConditionInput;
+type Profile = { nutritionist_name: string; nutritionist_phone: string };
+
+const MAX_LOGO_BYTES = 1.5 * 1024 * 1024;
 
 function ProfileCard() {
-  const [values, setValues] = useState<AppSettings>({ nutritionist_name: "", nutritionist_phone: "" });
+  const [values, setValues] = useState<Profile>({ nutritionist_name: "", nutritionist_phone: "" });
   const [saved, setSaved] = useState(false);
 
   useEffect(() => {
-    getSettings().then(setValues);
+    getSettings().then((s) =>
+      setValues({ nutritionist_name: s.nutritionist_name, nutritionist_phone: s.nutritionist_phone }),
+    );
   }, []);
 
-  const update = (key: keyof AppSettings, value: string) => {
+  const update = (key: keyof Profile, value: string) => {
     setValues((v) => ({ ...v, [key]: value }));
     setSaved(false);
   };
@@ -63,6 +72,140 @@ function ProfileCard() {
         </button>
         {saved && <span className="success">Guardado ✔</span>}
       </div>
+    </div>
+  );
+}
+
+function LogoCard() {
+  const [logo, setLogo] = useState("");
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    getSettings().then((s) => setLogo(s.logo_data_url));
+  }, []);
+
+  async function chooseLogo() {
+    setError(null);
+    const path = await open({
+      multiple: false,
+      directory: false,
+      filters: [{ name: "Imagen", extensions: ["png", "jpg", "jpeg"] }],
+    });
+    if (typeof path !== "string") return;
+    try {
+      const bytes = await readFile(path);
+      if (bytes.byteLength > MAX_LOGO_BYTES) {
+        setError("La imagen es demasiado grande. Elige una de menos de 1,5 MB.");
+        return;
+      }
+      const mime = /\.png$/i.test(path) ? "image/png" : "image/jpeg";
+      const dataUrl = `data:${mime};base64,${bytesToBase64(bytes)}`;
+      await saveSettings({ logo_data_url: dataUrl });
+      setLogo(dataUrl);
+    } catch (e) {
+      setError(`No se pudo leer la imagen: ${String(e)}`);
+    }
+  }
+
+  async function removeLogo() {
+    await saveSettings({ logo_data_url: "" });
+    setLogo("");
+  }
+
+  return (
+    <div className="card">
+      <h2>🖼️ Logo</h2>
+      <p className="hint">Opcional. Sale a la izquierda de tu nombre en el PDF. Imagen PNG o JPG.</p>
+      <div className="logo-row">
+        <div className="logo-preview">{logo ? <img src={logo} alt="Logo" /> : <span className="muted">Sin logo</span>}</div>
+        <div className="button-row no-margin">
+          <button className="btn btn-secondary" onClick={chooseLogo}>
+            {logo ? "Cambiar logo…" : "Elegir logo…"}
+          </button>
+          {logo && (
+            <button className="btn btn-danger-outline" onClick={removeLogo}>
+              Quitar logo
+            </button>
+          )}
+        </div>
+      </div>
+      {error && <p className="error">{error}</p>}
+    </div>
+  );
+}
+
+function BackupCard() {
+  const [folder, setFolder] = useState("");
+  const [lastBackup, setLastBackup] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const load = useCallback(
+    () =>
+      getSettings().then((s) => {
+        setFolder(s.backup_folder);
+        setLastBackup(s.last_backup_at);
+      }),
+    [],
+  );
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  async function backupNow(target = folder) {
+    setBusy(true);
+    setError(null);
+    setMessage(null);
+    try {
+      await runBackup(target);
+      setMessage("Copia hecha ✔");
+      await load();
+    } catch (e) {
+      setError(String(e).replace(/^Error: /, ""));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function chooseFolder() {
+    const path = await open({ directory: true, multiple: false });
+    if (typeof path !== "string") return;
+    await saveSettings({ backup_folder: path });
+    setFolder(path);
+    await backupNow(path);
+  }
+
+  const lastText = lastBackup
+    ? `${formatLongDate(parseIsoDate(lastBackup))} a las ${lastBackup.slice(11, 16)}`
+    : "todavía ninguna";
+
+  return (
+    <div className="card">
+      <h2>💾 Copias de seguridad</h2>
+      <p className="hint">
+        Cada día, al abrir el programa, se guarda una copia de todos tus datos en la carpeta que elijas. Se guardan las
+        30 últimas. Lo mejor es elegir una carpeta de un USB, un disco externo, o una carpeta de Google Drive o
+        OneDrive.
+      </p>
+      <div className="backup-folder">
+        <span className="field-label">Carpeta</span>
+        <code>{folder || "No has elegido ninguna carpeta todavía"}</code>
+      </div>
+      <p className="muted">Última copia: {lastText}</p>
+      <div className="button-row no-margin">
+        <button className="btn btn-secondary" onClick={chooseFolder} disabled={busy}>
+          {folder ? "Cambiar carpeta…" : "Elegir carpeta…"}
+        </button>
+        {folder && (
+          <button className="btn btn-primary" onClick={() => backupNow()} disabled={busy}>
+            {busy ? "Haciendo copia…" : "Hacer una copia ahora"}
+          </button>
+        )}
+      </div>
+      {message && <p className="success">{message}</p>}
+      {error && <p className="error">{error}</p>}
     </div>
   );
 }
@@ -236,6 +379,8 @@ export default function SettingsPage() {
       <h1>Ajustes</h1>
       <div className="stack">
         <ProfileCard />
+        <LogoCard />
+        <BackupCard />
         <ConditionsCard />
         <div className="card">
           <h2>📚 Fuente de los datos de alimentos</h2>
