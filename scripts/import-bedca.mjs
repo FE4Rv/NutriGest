@@ -133,7 +133,6 @@ async function main() {
 
   const stats = {
     notDownloaded: 0,
-    missingEnergy: 0,
     energyFromMacros: 0,
     missingMacro: 0,
     skippedEmpty: 0,
@@ -167,43 +166,49 @@ async function main() {
       stats.skippedEmpty++;
       continue;
     }
-    if ([protein, fat, carbs, fiber].some((v) => v === null)) stats.missingMacro++;
+    const kcal =
+      energyKj === null ? null : energyUnit && energyUnit.toLowerCase() === "kcal" ? energyKj : energyKj / KJ_PER_KCAL;
 
-    let kcal;
-    if (energyKj !== null) {
-      kcal = energyUnit && energyUnit.toLowerCase() === "kcal" ? energyKj : energyKj / KJ_PER_KCAL;
+    foods.push({ name: f.name, groupId: f.groupId, kcal, protein, fat, carbs, fiber, alcohol });
+  }
+
+  const byName = new Map();
+  for (const f of foods) {
+    const key = f.name.trim().toLowerCase();
+    if (byName.has(key)) {
+      byName.get(key).push(f);
+      stats.duplicatesMerged++;
     } else {
-      stats.missingEnergy++;
+      byName.set(key, [f]);
+    }
+  }
+
+  const average = (list, field) => {
+    const values = list.map((f) => f[field]).filter((v) => v !== null);
+    return values.length === 0 ? null : values.reduce((t, v) => t + v, 0) / values.length;
+  };
+
+  const unique = [...byName.values()].map((list) => {
+    const [protein, fat, carbs, fiber, alcohol] = ["protein", "fat", "carbs", "fiber", "alcohol"].map((k) =>
+      average(list, k),
+    );
+    let kcal = average(list, "kcal");
+    if (kcal === null) {
       stats.energyFromMacros++;
       kcal = 4 * (protein ?? 0) + 9 * (fat ?? 0) + 4 * (carbs ?? 0) + 2 * (fiber ?? 0) + 7 * (alcohol ?? 0);
     }
-
-    foods.push({
-      name: f.name,
-      groupId: f.groupId,
+    if ([protein, fat, carbs, fiber].some((v) => v === null)) stats.missingMacro++;
+    return {
+      name: list[0].name.trim(),
+      groupId: list[0].groupId,
       kcal: round(kcal, 1),
       protein: round(protein ?? 0),
       fat: round(fat ?? 0),
       carbs: round(carbs ?? 0),
       fiber: round(fiber ?? 0),
-    });
-  }
-
-  const seen = new Set();
-  const unique = [];
-  for (const f of foods) {
-    const key = [f.name.toLowerCase(), f.groupId, f.kcal, f.protein, f.fat, f.carbs, f.fiber].join("|");
-    if (seen.has(key)) {
-      stats.duplicatesMerged++;
-      continue;
-    }
-    seen.add(key);
-    unique.push(f);
-  }
+    };
+  });
   unique.sort((a, b) => a.name.localeCompare(b.name, "es"));
-
-  const nameCounts = unique.reduce((m, f) => m.set(f.name.toLowerCase(), (m.get(f.name.toLowerCase()) ?? 0) + 1), new Map());
-  const repeatedNames = [...nameCounts.values()].filter((c) => c > 1).length;
 
   const lines = [
     "-- Source: AESAN/BEDCA Base de Datos Española de Composición de Alimentos v1.0 (2010)",
@@ -231,8 +236,7 @@ async function main() {
   console.log(`\nWritten ${unique.length} foods to ${OUTPUT}`);
   if (OFFLINE) console.log(`Not downloaded yet (skipped): ${stats.notDownloaded}`);
   console.log(`Skipped (no nutrient data): ${stats.skippedEmpty}`);
-  console.log(`Exact duplicates merged: ${stats.duplicatesMerged}`);
-  console.log(`Names still repeated (different values): ${repeatedNames}`);
+  console.log(`Same-name entries merged (values averaged): ${stats.duplicatesMerged}`);
   console.log(`Energy missing, computed from macros: ${stats.energyFromMacros}`);
   console.log(`Foods with some macro missing (stored as 0): ${stats.missingMacro}`);
 }
