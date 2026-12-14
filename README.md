@@ -1,7 +1,26 @@
-# Tauri + React + Typescript
+# Nutri Gestión
 
-This template should help get you started developing with Tauri, React and Typescript in Vite.
+Desktop app for a nutritionist's practice: patients, appointments, measurements, recipes and weekly diet plans exported to PDF. Runs locally on Windows with no server.
 
-## Recommended IDE Setup
+## Stack
 
-- [VS Code](https://code.visualstudio.com/) + [Tauri](https://marketplace.visualstudio.com/items?itemName=tauri-apps.tauri-vscode) + [rust-analyzer](https://marketplace.visualstudio.com/items?itemName=rust-lang.rust-analyzer)
+Tauri 2 · React · TypeScript · Vite · SQLite (`tauri-plugin-sql`)
+
+## Development
+
+```bash
+npm install
+npm run tauri dev
+```
+
+## Windows installer
+
+```bash
+npm run tauri build
+```
+
+The installer is written to `src-tauri/target/release/bundle/nsis/`.
+
+## Food data
+
+Nutritional values come from AESAN/BEDCA Base de Datos Española de Composición de Alimentos v1.0 (2010).
